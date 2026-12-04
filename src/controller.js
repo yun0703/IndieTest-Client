@@ -24,6 +24,7 @@ const MINE_LABEL={done:'설문 완료',applied:'참여 중',waiting:'승인 대�
 const QTYPE={scale:'5점 척도',choice:'객관식',text:'주관식'};
 const REPORT_CATS=['부적절한 내용','악성 링크·파일 의심','저작권·도용 의심','홍보·스팸','기타'];
 const MAXQ=10;
+const HOME_RECRUITMENT_LIMIT=6;
 const TERMS=[
   ['테스트 목적과 이용 범위','빌드, 전용 링크, 초대 코드 및 비공개 안내 자료는 해당 플레이테스트에 참여하고 개발자에게 피드백을 제출하는 범위에서만 이용합니다.'],
   ['비공개 자료의 외부 공개 금지','개발자 또는 권리자의 사전 허락 없이 비공개 빌드나 자료를 제3자에게 전달·게시·판매·재배포하거나, 비공개 플레이 장면을 외부에 게시·방송하지 않습니다. 개발자가 지정한 설문과 버그 제보 경로에는 피드백에 필요한 자료를 제출할 수 있습니다.'],
@@ -119,7 +120,7 @@ function save(){if(cloud)throw new Error('서버 모드에서 로컬 변경은 �
 
 let S=migrateFeatures(cloud?initialState:load());
 let mediaHydrator=createMediaHydrator();
-const ui={guest:null,publishedGame:null,logGame:null,unresolvedBugGame:null,resultBuild:{},bugBuild:{},devFields:null,draftDirty:false,savedDrafts:[],draftStatus:'',draftDelete:null,draftReady:false,cancelApplication:null,feedbackDrafts:{},mediaDraft:null,bugMedia:[],saving:false,gallery:null,search:'',platform:'all',sort:'default',featured:null,page:'home',tTab:'mine',genre:'전체',detail:null,reporting:null,dTab:'mine',edit:null,draft:null,aTab:'reports',hiding:null};
+const ui={guest:null,publishedGame:null,logGame:null,moderationGame:null,unresolvedBugGame:null,resultBuild:{},bugBuild:{},devFields:null,draftDirty:false,savedDrafts:[],draftStatus:'',draftDelete:null,draftReady:false,cancelApplication:null,feedbackDrafts:{},mediaDraft:null,bugMedia:[],saving:false,gallery:null,search:'',platform:'all',sort:'default',featured:null,page:'home',tTab:'mine',genre:'전체',detail:null,reporting:null,dTab:'mine',edit:null,draft:null,aTab:'reports',hiding:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function inviteCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>chars[b%chars.length]).join('');}
@@ -312,10 +313,10 @@ function renderHome(){
  ui.featured=featured?.id??null;
  const featuredChoices=tests.slice(0,4);
  if(featured&&!featuredChoices.includes(featured))featuredChoices[featuredChoices.length-1]=featured;
- const list=filteredTests(tests,homeGenres?ui.genre:'전체');
+ const list=filteredTests(tests,homeGenres?ui.genre:'전체').slice(0,HOME_RECRUITMENT_LIMIT);
  const side=homeGenres?`<h2>게임 둘러보기</h2><button class="side-link ${ui.genre==='전체'?'active':''}" data-act="catalog-genre" data-genre="전체">전체 게임</button><button class="side-link" data-act="show-favorites">찜한 게임</button><h3>장르</h3>${homeGenresHtml(tests)}`:'';
  const resetFilters='<button class="text-link" data-act="clear-filters">필터 초기화</button>';
- const actions=homeGenres?resetFilters:`<div class="catalog-shortcuts"><a class="btn ghost" href="#tester" data-nav="tester" data-sub="open">장르별로 보기</a><button class="btn ghost" type="button" data-act="show-favorites">찜한 게임</button>${resetFilters}</div>`;
+ const actions=homeGenres?resetFilters:`<div class="catalog-shortcuts"><a class="btn ghost" href="#tester" data-nav="tester" data-sub="open">더 많은 게임 보기</a><button class="btn ghost" type="button" data-act="show-favorites">찜한 게임</button>${resetFilters}</div>`;
  const hero=featured?`<div><p class="genre-label">${gameGenreHtml(featured)} · ${esc(featured.platform)}</p><h1 data-no-translate>${esc(featured.title)}</h1>${featureQuestion(featured)}<div class="actions"><button class="btn" data-act="open" data-id="${featured.id}">테스트 살펴보기 →</button>${deadlineHtml(featured)}</div></div><div class="hero-artwork">${gameArt(featured)}</div>`:`<div><h1>IndieTest</h1><p>개발 중인 게임을 먼저 만나고, 피드백을 남겨주세요.</p><a class="btn" href="#developer" data-nav="developer" data-sub="new">테스트 등록하기 →</a></div>${islandArt()}`;
  const picks=tests.length>1?`<div class="feature-links">${featuredChoices.map(t=>`<button data-act="feature" data-id="${t.id}" aria-pressed="${featured.id===t.id}" data-no-translate>${esc(t.title)}</button>`).join('')}</div>`:'';
  return workspace(side,`<section class="spotlight" aria-label="인디게임 플레이테스트">${hero}</section>${picks}<section class="recruit-section"><div class="section-heading"><h2>모집 중인 테스트</h2>${actions}</div>${catalogTools()}${list.length?list.map(catalogRow).join(''):`<div class="empty">${tests.length?'검색 조건에 맞는 테스트가 없습니다.':'현재 모집 중인 테스트가 없습니다.'}</div>`}</section>`);
@@ -358,10 +359,16 @@ function questionHtml(q){
   if(q.type==='choice')return `<fieldset><legend>${esc(q.label)}${star}</legend><div class="opts">${q.options.map(o=>`<label class="opt"><input type="radio" name="a-${q.id}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div></fieldset>`;
   return `<div class="field" ${isLegacyBugQuestion(q)?'data-legacy-bug-field':''}><label for="a-${q.id}">${esc(q.label)}${star}</label>${isLegacyBugQuestion(q)?'<p class="hint">버그 내용은 아래에서 제보하거나 기존 제보를 연결하세요. 여기는 추가 의견만 적어도 됩니다.</p>':''}<textarea id="a-${q.id}"></textarea></div>`;
 }
+function canHideFromDetail(t){
+  return (!cloud||cloud.canAdmin)&&t&&!t.deleting&&['open','closed'].includes(t.status);
+}
 function reportPanel(t){
-  if(t.owner==='me')return '';
-  if(S.myReports[t.id])return `<p class="hint">이 테스트를 신고했습니다. 운영자가 확인합니다.</p>`;
-  if(ui.reporting!==t.id)return `<button class="btn ghost sm" type="button" data-act="report-open" data-id="${t.id}" style="align-self:flex-start">이 테스트 신고하기</button>`;
+  const canHide=canHideFromDetail(t);
+  if(canHide&&ui.hiding?.id===t.id)return `<div class="panel quiet">${moderationForm(t,'hide')}</div>`;
+  const hide=canHide?moderationButton(t,'hide','숨김 처리',{compact:true}):'';
+  if(t.owner==='me')return hide?`<div class="actions">${hide}</div>`:'';
+  if(S.myReports[t.id])return `<p class="hint">이 테스트를 신고했습니다. 운영자가 확인합니다.</p>${hide?`<div class="actions">${hide}</div>`:''}`;
+  if(ui.reporting!==t.id)return `<div class="actions"><button class="btn ghost sm" type="button" data-act="report-open" data-id="${t.id}">이 테스트 신고하기</button>${hide}</div>`;
   return `<div class="panel quiet"><h3>신고하기</h3><p class="hint">부적절한 내용이나 위험한 빌드를 발견했다면 알려 주세요. 신고는 운영자에게만 전달됩니다.</p>
     <form data-form="report" data-id="${t.id}" novalidate>
       <div class="field"><label for="rp-cat">신고 사유</label><select id="rp-cat">${REPORT_CATS.map(c=>`<option value="${esc(c)}">${c}</option>`).join('')}</select></div>
@@ -590,7 +597,7 @@ function myTestCard(t){
   const remove=`<button class="btn danger" type="button" data-act="delete-game" data-id="${t.id}">${t.deleting?'삭제 다시 시도':'게임 삭제'}</button>`;
   if(t.deleting)return `<article class="panel"><h2 data-no-translate>${esc(t.title)}</h2><p>게임 삭제를 완료하려면 다시 시도해 주세요.</p>${remove}</article>`;
   let body='';
-  if(t.status==='hidden')body=`<p class="reason">운영자가 숨김 처리했습니다. ${esc(t.reason||'')}</p><div class="actions"><button class="btn sm" type="button" data-act="edit" data-id="${t.id}">수정하고 재공개 요청</button></div>`;
+  if(t.status==='hidden')body=`<p class="reason">운영자가 숨김 처리했습니다.</p>${t.reason?`<p class="reason preserve-lines" data-no-translate>${esc(t.reason)}</p>`:''}<div class="actions"><button class="btn sm" type="button" data-act="edit" data-id="${t.id}">수정하고 재공개 요청</button></div>`;
   else if(t.status==='appeal')body=`<p class="reason warn">재공개 요청을 운영자가 검토하고 있습니다.</p>`;
   else body=`${slotsHtml(t)}<div class="actions"><button class="btn" type="button" data-act="edit" data-id="${t.id}">수정</button><button class="btn ghost recruitment-control" type="button" data-act="toggle-close" data-id="${t.id}">${t.status==='open'?'모집 종료':'모집 재개'}</button></div>${reqsHtml(t)}<details class="res" data-section="results" ${t.feedbacks.length?'open':''}><summary>설문 결과 (${t.feedbacks.length}명)</summary>${surveyResultsHtml(t)}<button class="btn ghost sm" type="button" data-act="export-bugs" data-id="${t.id}">버그 CSV 다운로드</button></details>`;
   const rc=S.reports.filter(r=>r.testId===t.id&&r.status==='open').length;
@@ -619,18 +626,34 @@ function testInfo(t){
     <p data-no-translate>${esc(t.teaser)}</p><dl class="facts"><dt>LINK</dt><dd class="mono">${esc(t.link)}</dd><dt>HOW</dt><dd class="preserve-lines">${esc(t.how)}</dd></dl>`;
 }
 const moderationLabels={dismiss:'신고 기각',hide:'숨김 처리',restore:'재공개',auto_hide:'자동 숨김'};
+function moderationButton(t,action,label,{compact=false}={}){
+  return `<button class="btn ${action==='hide'?'danger':action==='dismiss'?'ghost':''}${compact?' sm':''}" type="button" data-act="moderation-open" data-operation="${action}" data-id="${t.id}">${label}</button>`;
+}
+function moderationForm(t,action){
+  return `<div class="field"><label for="moderation-reason">${action==='hide'?'숨김 사유 (개발자에게 알림으로 전송됩니다)':'처리 사유 (운영자에게만 표시됩니다)'}</label>
+    <textarea id="moderation-reason" minlength="4" maxlength="4000" required aria-describedby="moderation-error"></textarea>
+    <p class="err" id="moderation-error" role="alert"></p></div>
+    <div class="actions"><button class="btn ${action==='hide'?'danger':''}" type="button" data-act="moderation-confirm" data-id="${t.id}">${moderationLabels[action]}</button><button class="btn ghost" type="button" data-act="moderation-cancel">취소</button></div>`;
+}
 function moderationControls(t,actions){
   const pending=ui.hiding;
-  if(pending?.id===t.id){
-    const action=pending.action;
-    return `<div class="field"><label for="moderation-reason">${action==='hide'?'숨김 사유 (개발자에게 표시됩니다)':'처리 사유 (운영자에게만 표시됩니다)'}</label>
-      <textarea id="moderation-reason" minlength="4" maxlength="4000" required aria-describedby="moderation-error"></textarea>
-      <p class="err" id="moderation-error" role="alert"></p></div>
-      <div class="actions"><button class="btn ${action==='hide'?'danger':''}" type="button" data-act="moderation-confirm" data-id="${t.id}">${moderationLabels[action]}</button><button class="btn ghost" type="button" data-act="moderation-cancel">취소</button></div>`;
-  }
+  if(pending?.id===t.id)return moderationForm(t,pending.action);
   return `<div class="actions">
-    ${actions.map(([action,label])=>`<button class="btn ${action==='hide'?'danger':action==='dismiss'?'ghost':''}" type="button" data-act="moderation-open" data-operation="${action}" data-id="${t.id}">${label}</button>`).join('')}
+    ${actions.map(([action,label])=>moderationButton(t,action,label)).join('')}
     <button class="btn ghost" type="button" data-act="game-moderation-history" data-id="${t.id}">이 게임의 처리 내역</button>
+  </div>`;
+}
+function moderationGames(){
+  const games=S.tests.filter(t=>!t.deleting&&['open','closed'].includes(t.status));
+  const game=games.find(t=>t.id===ui.moderationGame);
+  if(!games.length)return '<p class="empty">공개 중인 게임이 없습니다.</p>';
+  return `<div class="stack">
+    <div class="field"><label for="moderation-game-select">숨길 게임 선택</label>
+      <select id="moderation-game-select"><option value="">게임을 선택해 주세요</option>
+        ${games.map(t=>`<option value="${esc(t.id)}" ${t===game?'selected':''} data-no-translate>${esc(t.title)} · ${esc(t.team)}</option>`).join('')}
+      </select>
+    </div>
+    ${game?`<article class="panel">${testInfo(game)}${moderationControls(game,[['hide','숨김 처리']])}</article>`:''}
   </div>`;
 }
 function moderationHistory(){
@@ -663,6 +686,7 @@ function renderAdmin(){
   const rIds=reportedIds(),ap=appeals();
   const tabs=`<div class="tabs" role="tablist">
     <button role="tab" type="button" data-act="tab-a" data-tab="reports" aria-selected="${ui.aTab==='reports'}">신고 접수 ${rIds.length}</button>
+    <button role="tab" type="button" data-act="tab-a" data-tab="games" aria-selected="${ui.aTab==='games'}">게임 관리</button>
     <button role="tab" type="button" data-act="tab-a" data-tab="appeals" aria-selected="${ui.aTab==='appeals'}">재공개 요청 ${ap.length}</button>
     <button role="tab" type="button" data-act="tab-a" data-tab="log" aria-selected="${ui.aTab==='log'}">처리 내역</button>
     <button role="tab" type="button" data-act="tab-a" data-tab="announcements" aria-selected="${ui.aTab==='announcements'}">공지 관리</button>
@@ -678,6 +702,8 @@ function renderAdmin(){
   }else if(ui.aTab==='appeals'){
     body=ap.length?`<div class="stack">${ap.map(t=>`<article class="panel">${testInfo(t)}<p class="reason">이전 숨김 사유: ${esc(t.reason||'')}</p>
       ${moderationControls(t,[['restore','재공개'],['hide','숨김 유지']])}</article>`).join('')}</div>`:'<div class="empty">대기 중인 재공개 요청이 없습니다.</div>';
+  }else if(ui.aTab==='games'){
+    body=moderationGames();
   }else if(ui.aTab==='announcements'){
     body=announcementPage('admin',announcements);
   }else if(ui.aTab==='site-feedback'){
@@ -780,6 +806,12 @@ function top(){const m=$('#main');if(m&&m.scrollIntoView)m.scrollIntoView({block
 // removed game or bypasses the user's current participation status.
 function showNotificationTarget(notice){
  const test=byId(notice.testId);
+ if(notice.type==='moderation_hide'&&test?.owner==='me'){
+   nav('developer','mine',true);
+   const game=[...(document.querySelectorAll?.('.managed-entry')||[])].find(entry=>entry.dataset.game===test.id);
+   if(game){game.open=true;game.querySelector('summary')?.focus();}
+   return;
+ }
  if(!test||!visibleTo(test)){
    render();
    toast('이 테스트는 현재 열 수 없습니다.');
@@ -967,7 +999,7 @@ listen(document,'click',async e=>{
   if(a==='clear-filters'){if(homeGenres||ui.page!=='home')ui.genre='전체';ui.search='';ui.platform='all';ui.sort='default';render();return;}
   if(a==='tab-t'){
     if(b.dataset.tab==='saved'&&cloud&&!cloud.requireUser())return;
-    releaseStaged(ui.bugMedia);ui.bugMedia=[];ui.tTab=b.dataset.tab;ui.detail=null;
+    releaseStaged(ui.bugMedia);ui.bugMedia=[];ui.tTab=b.dataset.tab;ui.detail=null;ui.hiding=null;
     render();
     if(ui.tTab==='alerts'&&cloud?.user){
       const previous=S,identity=cloud.user.id;
@@ -988,11 +1020,11 @@ listen(document,'click',async e=>{
   if(a==='genre'){ui.genre=b.dataset.genre;return render()}
   if(a==='open'){
     captureFeedbackDraft();releaseStaged(ui.bugMedia);ui.bugMedia=[];ui.gallery=null;ui.guest=null;
-    ui.page='tester';ui.detail=id;ui.reporting=null;render(false);top();
+    ui.page='tester';ui.detail=id;ui.reporting=null;ui.hiding=null;render(false);top();
     await restoreGuest(byId(id));
     return;
   }
-  if(a==='back'){captureFeedbackDraft();ui.guest=null;ui.detail=null;ui.reporting=null;return render(false)}
+  if(a==='back'){captureFeedbackDraft();ui.guest=null;ui.detail=null;ui.reporting=null;ui.hiding=null;return render(false)}
   if(a==='report-open'){ui.reporting=id;return render()}
   if(a==='report-cancel'){ui.reporting=null;return render()}
   /* operator */
@@ -1001,13 +1033,22 @@ listen(document,'click',async e=>{
     render();$('#moderation-game-filter')?.focus();return;
   }
   if(a==='moderation-open'){
-    ui.hiding={id,action:b.dataset.operation};
+    const action=b.dataset.operation;
+    if(cloud&&!cloud.canAdmin)return;
+    if(ui.page==='tester'&&(ui.detail!==id||action!=='hide'||!canHideFromDetail(byId(id))))return;
+    ui.hiding={id,action};
     render();$('#moderation-reason')?.focus();return;
   }
-  if(a==='moderation-cancel'){ui.hiding=null;return render();}
+  if(a==='moderation-cancel'){
+    ui.hiding=null;render();
+    if(ui.page==='tester')$('[data-act="moderation-open"]')?.focus();
+    return;
+  }
   if(a==='moderation-confirm'){
     const action=ui.hiding?.id===id?ui.hiding.action:null,t=byId(id);
-    if(!t||!['dismiss','hide','restore'].includes(action))return;
+    const fromDetail=ui.page==='tester';
+    if(!t||ui.saving||(cloud&&!cloud.canAdmin)||!['dismiss','hide','restore'].includes(action))return;
+    if(fromDetail&&(ui.detail!==id||action!=='hide'||!canHideFromDetail(t)))return;
     const note=$('#moderation-reason').value.trim();
     if(note.length<4||note.length>4000){
       $('#moderation-error').textContent='처리 사유를 4~4000자로 입력해 주세요.';
@@ -1015,14 +1056,20 @@ listen(document,'click',async e=>{
       return;
     }
     if(cloud){
-      if(!await remoteCommand(action,{testId:id,note}))return;
+      b.disabled=true;
+      if(!await remoteCommand(action,{testId:id,note})){b.disabled=false;return;}
     }else{
       const previous=clone(S),before=t.status;
+      const changed=before!=='hidden'||t.hiddenBy!=='admin'||t.reason!==note;
       const reports=openReports().filter(report=>report.testId===id);
       if(action==='hide'){
         if(['open','closed'].includes(t.status))t.priorStatus=t.status;
         t.status='hidden';t.hiddenBy='admin';t.reason=note;
         reports.forEach(report=>{report.status='actioned';});
+        if(t.owner==='me'&&changed){
+          S.notifications.unshift({id:crypto.randomUUID(),type:'moderation_hide',testId:id,gameTitle:t.title,
+            title:'운영자가 게임을 숨겼습니다',reason:note,date:new Date().toISOString()});
+        }
       }else if(action==='restore'||t.hiddenBy==='auto'){
         t.status=t.priorStatus||'open';delete t.reason;delete t.hiddenBy;
       }
@@ -1030,9 +1077,15 @@ listen(document,'click',async e=>{
       logAdd(t,action,note,before);
       if(!save()){S=previous;return;}
     }
-    ui.hiding=null;ui.aTab='log';ui.logGame=`id:${id}`;
-    render();$('#moderation-game-filter')?.focus();
-    return toast('처리 내역을 저장했습니다.');
+    ui.hiding=null;
+    if(fromDetail){
+      nav('tester','open',true);
+      $('[data-act="tab-t"][data-tab="open"]')?.focus();
+    }else{
+      ui.aTab='log';ui.logGame=`id:${id}`;
+      render();$('#moderation-game-filter')?.focus();
+    }
+    return toast(action==='hide'?'숨김 처리했습니다. 개발자 알림에서 사유를 확인할 수 있습니다.':'처리 내역을 저장했습니다.');
   }
   /* developer */
   if(a==='delete-game'){
@@ -1129,6 +1182,7 @@ listen(document,'click',async e=>{
 
 listen(document,'input',e=>{if(e.target.id==='bug-title')updateDuplicates();if(e.target.closest('[data-form="dev"]')&&e.target.type!=='file')queueDeveloperDraft();});
 listen(document,'change',e=>{
+  if(e.target.id==='moderation-game-select'){ui.moderationGame=e.target.value||null;ui.hiding=null;render();$('#moderation-game-select')?.focus();return;}
   if(e.target.id==='moderation-game-filter'){ui.logGame=e.target.value||null;render();$('#moderation-game-filter')?.focus();return;}
   if(e.target.dataset?.versionKind){const map=e.target.dataset.versionKind==='survey'?ui.resultBuild:ui.bugBuild;map[e.target.dataset.testId]=e.target.value;render(false);return;}
   if(e.target.id==='bug-build'){updateDuplicates();return;}

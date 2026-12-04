@@ -9,6 +9,23 @@ for(const target of [document,window])target.addEventListener=(type,fn)=>{handle
 const dispose=initialize();
 for(const page of ['home','tester','developer','admin','guide']){location.hash='#'+page;handlers.hashchange();if(!elements.get('#main').innerHTML.length)throw Error('Empty '+page);console.log('PASS render '+page);}
 if(!elements.get('#main').innerHTML.includes('id="guide-title"')||!elements.get('#main').innerHTML.includes('개발자로 모집하기'))throw Error('Usage guide missing');
+location.hash='#admin';handlers.hashchange();
+const moderate=(act,fields={})=>handlers.click({target:{closest:s=>s==='[data-act]'?{dataset:{act,...fields}}:null}});
+await moderate('tab-a',{tab:'games'});
+if(!elements.get('#main').innerHTML.includes('<option value="t1"'))throw Error('Unreported game missing from operator controls');
+handlers.change({target:{id:'moderation-game-select',value:'t1'}});
+await moderate('moderation-open',{id:'t1',operation:'hide'});
+const moderationReason='<검토> 빌드 설명을 보완해 주세요.';
+elements.set('#moderation-reason',{value:moderationReason,focus(){}});
+await moderate('moderation-confirm',{id:'t1'});
+if(!elements.get('#main').innerHTML.includes('&lt;검토&gt;'))throw Error('Moderation history missing escaped reason');
+location.hash='#tester';handlers.hashchange();
+await moderate('tab-t',{tab:'alerts'});
+const moderationAlert=elements.get('#main').innerHTML.match(/data-act="open-notification" data-id="([^"]+)"[^>]*><b>운영자가 게임을 숨겼습니다/);
+if(!moderationAlert||!elements.get('#main').innerHTML.includes('&lt;검토&gt;'))throw Error('Developer notification is missing the reason');
+await moderate('open-notification',{id:moderationAlert[1]});
+if(!elements.get('#main').innerHTML.includes('수정하고 재공개 요청'))throw Error('Moderation notification did not open game management');
+console.log('PASS hide unreported game, show escaped private reason, and open game management');
 location.hash='#developer';handlers.hashchange();
 const openRequest={dataset:{section:'requests'}},restoredRequest={dataset:{section:'requests'},open:false};
 const openGame={dataset:{game:'t1'},open:true,querySelectorAll:()=>[openRequest]};
@@ -65,27 +82,31 @@ console.log('PASS signed-in member publishing and account reset with empty priva
 const now=new Date();
 const validDeadline=new Date(now.getTime()+86400000).toISOString().slice(0,10);
 const expiredDeadline=new Date(now.getTime()-172800000).toISOString().slice(0,10);
-const eligibleGames=Array.from({length:5},(_,i)=>({id:`featured-${i}`,title:`Featured ${i}`,status:'open',vis:'public',slots:5,applicants:0,genre:'퍼즐',platform:'WebGL',deadline:validDeadline}));
+const eligibleGames=Array.from({length:8},(_,i)=>({id:`featured-${i}`,title:`Featured ${i}`,status:'open',vis:'public',slots:5,applicants:0,genre:'퍼즐',platform:'WebGL',deadline:validDeadline}));
 const tests=[...eligibleGames,{...eligibleGames[0],id:'expired',deadline:expiredDeadline},{...eligibleGames[0],id:'closed',status:'closed'}];
 location.hash='#home';
 const originalRandom=Math.random;
 let disposeSpotlight;
 try{
   Math.random=()=>0.99;
-  disposeSpotlight=initialize({cloud,initialState:{tests}});
+  disposeSpotlight=initialize({cloud,initialState:{tests},homeGenres:false});
   const spotlight=()=>elements.get('#main').innerHTML;
-  if(!spotlight().includes('data-id="featured-4" aria-pressed="true"'))throw Error('The spotlight must include eligible games outside the first four');
+  if(!spotlight().includes('data-id="featured-7" aria-pressed="true"'))throw Error('The spotlight must include eligible games outside the first six');
+  if((spotlight().match(/class="catalog-row"/g)||[]).length!==6)throw Error('The home recruitment list must show six games');
+  const moreGames=spotlight().match(/href="#tester" data-nav="([^"]+)" data-sub="([^"]+)">더 많은 게임 보기<\/a>/);
+  if(!moreGames)throw Error('The home list is missing its link to more games');
   Math.random=()=>0;
   await handlers.click({target:{closest:s=>s==='[data-act]'?{dataset:{act:'clear-filters'}}:null}});
-  if(!spotlight().includes('data-id="featured-4" aria-pressed="true"'))throw Error('The spotlight changed during a filter update');
-  location.hash='#tester';handlers.hashchange();
+  if(!spotlight().includes('data-id="featured-7" aria-pressed="true"'))throw Error('The spotlight changed during a filter update');
+  await handlers.click({target:{closest:s=>s==='[data-nav]'?{dataset:{nav:moreGames[1],sub:moreGames[2]}}:null},preventDefault(){}});
+  if((spotlight().match(/class="card game-card"/g)||[]).length!==eligibleGames.length||!spotlight().includes('data-tab="open">모집 중'))throw Error('More games did not open the full recruiting list');
   location.hash='#home';handlers.hashchange();
   if(!spotlight().includes('data-id="featured-0" aria-pressed="true"'))throw Error('The spotlight was not selected again on return to Home');
 }finally{
   Math.random=originalRandom;
   disposeSpotlight?.();
 }
-console.log('PASS randomized eligible spotlight and stable filters');
+console.log('PASS randomized spotlight, six home listings, and navigation to all recruiting games');
 
 
 const guestGame={...eligibleGames[0],id:'guest-game',allowGuests:true};
@@ -111,6 +132,7 @@ const openGameDetail=id=>handlers.click({target:{closest:s=>s==='[data-act]'?{da
 const mainHtml=()=>elements.get('#main').innerHTML;
 await openGameDetail(memberGame.id);
 if(!mainHtml().includes('data-form="apply"')||mainHtml().includes('data-form="guest-join"'))throw Error('Member-only game exposed anonymous joining');
+if(mainHtml().includes('data-act="moderation-open"'))throw Error('Visitor can see the operator hide button');
 await openGameDetail(guestGame.id);
 if(!mainHtml().includes('data-form="guest-join"')||mainHtml().includes(participation.link))throw Error('Guest build was visible before consent');
 const submitForm=(form)=>handlers.submit({target:{closest:()=>form},preventDefault(){}});
@@ -130,3 +152,37 @@ await openGameDetail(guestGame.id);
 if(!mainHtml().includes('설문을 제출했습니다')||guestActions.join()!=='join,feedback,view')throw Error('Guest completion was not restored');
 disposeGuest();
 console.log('PASS opt-in guest consent, limited participation form, and survey completion restoration');
+
+let isOperator=false;
+const hideRequests=[];
+const moderationCloud={
+  ...cloud,user:{id:'moderation-user'},get canAdmin(){return isOperator;},
+  requireUser(){return true;},
+  async command(action,payload){
+    hideRequests.push([action,payload]);
+    return {tests:[{...memberGame,status:'hidden'},guestGame]};
+  }
+};
+location.hash='#tester';
+const disposeModeration=initialize({cloud:moderationCloud,initialState:{tests:[memberGame,guestGame]}});
+await openGameDetail(memberGame.id);
+await moderate('moderation-open',{id:memberGame.id,operation:'hide'});
+if(mainHtml().includes('data-act="moderation-open"')||mainHtml().includes('id="moderation-reason"')||hideRequests.length)throw Error('Ordinary member gained access to inline moderation');
+isOperator=true;
+await openGameDetail(memberGame.id);
+if(!/<div class="actions"><button [^>]*data-act="report-open"[^>]*>[^<]+<\/button><button [^>]*data-act="moderation-open"/.test(mainHtml()))throw Error('Operator hide button is not beside the report button');
+await moderate('moderation-open',{id:memberGame.id,operation:'hide'});
+if(!mainHtml().includes('id="moderation-reason"'))throw Error('Inline moderation reason field did not open');
+await moderate('moderation-cancel');
+if(mainHtml().includes('id="moderation-reason"')||hideRequests.length)throw Error('Cancelling inline moderation changed the game');
+await moderate('moderation-open',{id:memberGame.id,operation:'hide'});
+elements.set('#moderation-error',{textContent:''});
+elements.set('#moderation-reason',{value:'   ',focus(){}});
+await moderate('moderation-confirm',{id:memberGame.id});
+if(!elements.get('#moderation-error').textContent||hideRequests.length)throw Error('Inline moderation accepted a blank reason');
+elements.get('#moderation-reason').value=moderationReason;
+await moderate('moderation-confirm',{id:memberGame.id});
+if(JSON.stringify(hideRequests)!==JSON.stringify([['hide',{testId:memberGame.id,note:moderationReason}]]))throw Error('Inline moderation did not reuse the hide command with the supplied reason');
+if(!mainHtml().includes('게임 둘러보기')||mainHtml().includes(`data-act="open" data-id="${memberGame.id}"`))throw Error('Inline moderation did not return to the updated list');
+disposeModeration();
+console.log('PASS operator-only inline hide, cancel, required reason, command, and return to the updated list');
