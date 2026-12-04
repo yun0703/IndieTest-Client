@@ -13,7 +13,9 @@ IndieTest는 인디게임 개발자가 출시 전 테스트를 열고, 테스터
 | 개발자 | 테스트 목표, 설문, 빌드, 스크린샷·영상, 정원과 마감일을 등록합니다. 작성 중인 내용은 임시 저장할 수 있고, 모집을 시작한 뒤에는 신청 처리, 빌드별 결과 확인, 버그 상태 갱신, CSV 내보내기를 할 수 있습니다. |
 | 운영자 | 공지사항을 게시하고, 게임 신고와 사이트 문의를 확인합니다. |
 
-이메일과 소셜 로그인 화면, 닉네임 수정, 이메일 계정의 비밀번호 복구, 한국어·영어 전환, 밝은·어두운 테마를 제공합니다.
+이메일로 가입할 때 아이디, 비밀번호, 닉네임, 이메일을 입력합니다. 인증 메일의 링크를 확인한 뒤 아이디나 이메일로 로그인할 수 있습니다. 계정 설정에서는 기존 로그인 정보와 별도로 아주대 이메일을 인증할 수 있습니다.
+
+소셜 로그인, 닉네임 수정, 이메일 계정의 비밀번호 복구, 한국어·영어 전환, 밝은·어두운 테마도 제공합니다.
 
 ## 기술 스택과 구조
 
@@ -25,6 +27,7 @@ IndieTest는 인디게임 개발자가 출시 전 테스트를 열고, 테스터
 | --- | --- |
 | [src/main.jsx](src/main.jsx), [src/controller.js](src/controller.js) | 앱 시작, 화면 전환, 사용자 동작 |
 | [src/edition/](src/edition/), [public/](public/) | 홈 선반, 화면 스타일, 이미지 |
+| [src/account.js](src/account.js), [src/account-controls.js](src/account-controls.js), [src/account-service.js](src/account-service.js) | 가입·로그인 화면, 계정 설정과 아주대 이메일 인증 요청 |
 | [src/cloud.js](src/cloud.js), [src/media-store.js](src/media-store.js) | 데이터 요청과 미디어 처리 |
 | [src/feature-views.js](src/feature-views.js), [src/result-export.js](src/result-export.js) | 참여·피드백 화면과 결과 CSV |
 
