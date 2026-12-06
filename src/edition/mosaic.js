@@ -46,6 +46,7 @@ export function mosaicSection(games,{english=false,onBrowse,paused=false,onPause
   ];
   const section=document.createElement('section');
   section.className='mosaic';
+  section.dataset.noTranslate='';
   section.classList.toggle('is-manually-paused',paused);
   section.setAttribute('aria-labelledby','mosaic-title');
   const lines=english?['Play it','before','it ships.']:['출시 전 게임을','가장 먼저','플레이하세요.'];

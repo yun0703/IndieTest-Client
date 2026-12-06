@@ -1,4 +1,11 @@
 export default {
+  "불러오는 중…": "Loading…",
+  "등록한 테스트가 없습니다.": "You have no registered playtests.",
+  "운영자 권한이 필요합니다.": "Moderator access is required.",
+  "장르 필터": "Genre filters",
+  "다시 확인": "Check again",
+  "내 게임 관리 →": "Manage my games →",
+  "프로토타입입니다. 예시 데이터이며 이 브라우저에만 저장됩니다. 초대 전용 예시는 Hollow Harbor이며 초대 코드는 HARBOR입니다.": "This prototype uses sample data stored in this browser. Hollow Harbor is invite-only. Its invite code is HARBOR.",
   "익명 테스트 허용": "Allow anonymous playtests",
   "모집 인원을 정한 공개 WebGL 게임에서만 선택할 수 있습니다. 로그인 없이 빌드에 접근하므로 공개해도 되는 링크를 사용해 주세요.": "Available for public WebGL games with a set number of places. Use a link you can share with visitors who are signed out.",
   "게스트 참여 가능": "Guest play available",

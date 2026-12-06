@@ -14,7 +14,7 @@ const variableTranslations=[
  [/^(\s*)내 테스트 (\d+)(\s*)$/,(_,a,n,b)=>`${a}My playtests ${n}${b}`],
  [/^(\s*)신고 접수 (\d+)(\s*)$/,(_,a,n,b)=>`${a}Reports ${n}${b}`],
  [/^(\s*)재공개 요청 (\d+)(\s*)$/,(_,a,n,b)=>`${a}Republication requests ${n}${b}`],
- [/^(\s*)(?:◷ )?(?:약 )?(\d+)분(\s*)$/,(_,a,n,b)=>`${a}◷ ${n} min${b}`],
+ [/^(\s*)(◷ )?(약 )?(\d+)분(\s*)$/,(_,a,clock,about,n,b)=>`${a}${clock||''}${about?'About ':''}${n} min${b}`],
  [/^(\s*)(\d+)\/(\d+)명(\s*)$/,(_,a,n,m,b)=>`${a}${n}/${m} testers${b}`],
  [/^(\s*)(\d+)명 응답(\s*)$/,(_,a,n,b)=>`${a}${n} responses${b}`],
  [/^(\s*)(\d+)\/(\d+)문항(\s*)$/,(_,a,n,m,b)=>`${a}${n}/${m} questions${b}`],
@@ -85,7 +85,7 @@ export function mountPreferences(){
  }
  function apply(){
   document.documentElement.dataset.theme=prefs.theme;
-  document.documentElement.lang=prefs.language;
+  if(document.documentElement.lang!==prefs.language)document.documentElement.lang=prefs.language;
   document.title=prefs.language==='en'?'IndieTest - Making games together.':'IndieTest - 함께 만들어가는 게임.';
   document.getElementById('theme-select').value=prefs.theme;
   document.getElementById('language-select').value=prefs.language;

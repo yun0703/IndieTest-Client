@@ -5,6 +5,7 @@
 // plus the Web Animations API. Reveals are masks, clips and scales, never opacity fades.
 import {dateAfterDays,recruitmentOpen,showGuestParticipation} from '../playtest-features.js';
 import {mosaicSection} from './mosaic.js';
+import {translateText} from '../preferences.js';
 import {createMediaHydrator} from '../media-store.js';
 import {GENRES,OTHER_GENRE} from '../genres.js';
 
@@ -51,6 +52,7 @@ const genreOf=game=>(Array.isArray(game.genres)&&game.genres[0])||game.genre||OT
 const MAIN_GENRES=GENRES.slice(0,8);
 const tabOf=game=>game.placeholder?null:MAIN_GENRES.includes(genreOf(game))?genreOf(game):OTHER_GENRE;
 const english=()=>document.documentElement.lang==='en';
+const genreLabel=genre=>GENRES.includes(genre)||genre===OTHER_GENRE?translateText(genre,english()?'en':'ko'):genre;
 const guestParticipationLabel=game=>showGuestParticipation(game)?(english()?'Guest play available':'게스트 참여 가능'):'';
 
 // The live site hands the shelf the catalogue it just rendered; the design preview
@@ -106,8 +108,8 @@ function withSlots(real) {
   real.forEach((game,i)=>out.splice(Math.round(i*(MIN_CASES)/real.length),0,game));
   return out.slice(0,Math.max(MIN_CASES,real.length));
 }
-function slotSpineHtml(game){return `<div class="shelf-face shelf-spine pack-slot"><span class="pack-band"><b>OPEN</b></span><span class="shelf-spine-title" style="--len:${Math.max(5,[...game.slotGenre].length+1)}">${esc(game.slotGenre)}</span><span class="pack-slot-plus" aria-hidden="true">+</span></div>`;}
-function slotCoverHtml(game){return `<div class="shelf-face shelf-cover pack-slot"><div class="pack-cover-band"><span>${esc(game.slotGenre)}</span><span class="pack-cover-brand">IndieTest</span></div><div class="pack-slot-inner"><span class="pack-slot-plus" aria-hidden="true">+</span><strong>${english()?`Waiting for a ${esc(game.slotGenre)} game`:`${esc(game.slotGenre)} 게임을 기다리고 있어요`}</strong><span>${english()?'Post a game':'게임 등록하기'} →</span></div></div>`;}
+function slotSpineHtml(game){const genre=genreLabel(game.slotGenre);return `<div class="shelf-face shelf-spine pack-slot"><span class="pack-band"><b>OPEN</b></span><span class="shelf-spine-title" style="--len:${Math.max(5,[...genre].length+1)}">${esc(genre)}</span><span class="pack-slot-plus" aria-hidden="true">+</span></div>`;}
+function slotCoverHtml(game){const genre=esc(genreLabel(game.slotGenre));return `<div class="shelf-face shelf-cover pack-slot"><div class="pack-cover-band"><span>${genre}</span><span class="pack-cover-brand">IndieTest</span></div><div class="pack-slot-inner"><span class="pack-slot-plus" aria-hidden="true">+</span><strong>${english()?`Waiting for a ${genre} game`:`${genre} 게임을 기다리고 있어요`}</strong><span>${english()?'Post a game':'게임 등록하기'} →</span></div></div>`;}
 function spineHtml(game,index,sweep='') {
   if(game.placeholder)return slotSpineHtml(game);
   const platform=esc(platformLabel(game));
@@ -186,22 +188,22 @@ export function attachShelf(main) {
   // ---------- Markup ----------
   const hero=document.createElement('section');
   hero.className='spotlight shelf-hero';
-  hero.setAttribute('aria-label',english()?'Playtest shelf':'모집 중인 게임 선반');
+  hero.dataset.noTranslate='';
   hero.innerHTML=`
     <div class="shelf-intro">
-      <h1 class="shelf-heading">${english()?'Pull out the game you want.':'원하는 게임을 꺼내보세요.'}</h1></div>
-    <nav class="shelf-tabs" aria-label="${english()?'Genres':'장르'}"><span class="shelf-tab-indicator" aria-hidden="true"></span></nav>
-    <div class="shelf-viewport" tabindex="0" aria-roledescription="carousel" aria-label="${english()?'Game shelf. Use left and right arrow keys.':'게임 선반. 왼쪽·오른쪽 방향키로 넘길 수 있어요.'}">
+      <h1 class="shelf-heading"></h1></div>
+    <nav class="shelf-tabs"><span class="shelf-tab-indicator" aria-hidden="true"></span></nav>
+    <div class="shelf-viewport" tabindex="0" aria-roledescription="carousel">
       <div class="shelf-stage"></div>
-      <button type="button" class="shelf-play" aria-label="${english()?'Open game':'게임 열기'}"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg></button>
+      <button type="button" class="shelf-play"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z" fill="currentColor"/></svg></button>
     </div>
     <div class="shelf-caption" aria-live="polite">
       <div class="shelf-mask shelf-cap-title"></div>
       <div class="shelf-mask shelf-cap-sub"></div>
       <div class="shelf-mask shelf-cap-meta"></div>
     </div>
-    <button type="button" class="shelf-arrow shelf-prev" aria-label="${english()?'Previous game':'이전 게임'}"><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M5 1 L1 5 L5 9 M1 5 H17" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
-    <button type="button" class="shelf-arrow shelf-next" aria-label="${english()?'Next game':'다음 게임'}"><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M13 1 L17 5 L13 9 M17 5 H1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>`;
+    <button type="button" class="shelf-arrow shelf-prev"><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M5 1 L1 5 L5 9 M1 5 H17" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    <button type="button" class="shelf-arrow shelf-next"><svg viewBox="0 0 18 10" width="18" height="10" aria-hidden="true"><path d="M13 1 L17 5 L13 9 M17 5 H1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>`;
   const stage=hero.querySelector('.shelf-stage');
   const viewport=hero.querySelector('.shelf-viewport');
   const tabs=hero.querySelector('.shelf-tabs');
@@ -223,19 +225,20 @@ export function attachShelf(main) {
 
   const detail=document.createElement('div');
   detail.className='shelf-detail';
+  detail.dataset.noTranslate='';
   detail.setAttribute('role','dialog');
   detail.setAttribute('aria-modal','true');
   detail.setAttribute('aria-labelledby','shelf-detail-title');
   detail.hidden=true;
   detail.innerHTML=`
-    <button type="button" class="shelf-close shelf-box">${english()?'Close':'닫기'} / ESC</button>
+    <button type="button" class="shelf-close shelf-box"></button>
     <div class="shelf-detail-copy">
       <div class="shelf-mask"><span class="shelf-detail-kicker"></span></div>
       <div class="shelf-mask"><h2 class="shelf-detail-title" id="shelf-detail-title"></h2></div>
       <div class="shelf-mask"><span class="shelf-detail-meta"></span></div>
       <div class="shelf-mask"><p class="shelf-detail-teaser"></p></div>
-      <div class="shelf-mask"><div class="shelf-detail-question"><b>${english()?"Developer's question":'개발자의 질문'}</b><p></p></div></div>
-      <div class="shelf-mask"><button type="button" class="shelf-detail-cta" data-act="open">${english()?'View playtest':'테스트 살펴보기'} →</button></div>
+      <div class="shelf-mask"><div class="shelf-detail-question"><b></b><p></p></div></div>
+      <div class="shelf-mask"><button type="button" class="shelf-detail-cta" data-act="open"></button></div>
     </div>
     <div class="shelf-poster"><svg viewBox="0 0 474 640" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
       <defs>
@@ -328,11 +331,11 @@ export function attachShelf(main) {
     hover=-1;
     const present=new Set(games.filter(game=>!game.placeholder).map(tabOf));
     tabs.querySelectorAll('button').forEach(button=>button.remove());
-    for(const genre of [english()?'All':'전체',...MAIN_GENRES.filter(genre=>present.has(genre)),OTHER_GENRE]) {
+    for(const genre of ['전체',...MAIN_GENRES.filter(genre=>present.has(genre)),OTHER_GENRE]) {
       const button=document.createElement('button');
       button.type='button';
       button.className='shelf-tab shelf-box';
-      button.textContent=genre;
+      button.textContent=genre==='전체'?(english()?'All':'전체'):genreLabel(genre);
       button.dataset.genre=genre;
       const empty=genre===OTHER_GENRE&&!present.has(OTHER_GENRE);
       if(empty){button.classList.add('is-empty');button.setAttribute('aria-disabled','true');button.title=english()?'No games yet':'아직 이 분류의 게임이 없어요';}
@@ -401,8 +404,9 @@ export function attachShelf(main) {
     active=index;
     const game=games[index];
     if(game.placeholder){
-      swap(hero.querySelector('.shelf-cap-title'),english()?`${game.slotGenre} spot`:`${game.slotGenre} 게임 자리`,dir);
-      swap(hero.querySelector('.shelf-cap-sub'),english()?`Post a ${game.slotGenre} game and it lands here`:`${game.slotGenre} 게임을 등록하면 이 자리에 꽂혀요`,dir);
+      const genre=genreLabel(game.slotGenre);
+      swap(hero.querySelector('.shelf-cap-title'),english()?`${genre} spot`:`${genre} 게임 자리`,dir);
+      swap(hero.querySelector('.shelf-cap-sub'),english()?`Post a ${genre} game and it lands here`:`${genre} 게임을 등록하면 이 자리에 꽂혀요`,dir);
       swap(hero.querySelector('.shelf-cap-meta'),' ',dir);
       tabs.querySelectorAll('.shelf-tab').forEach(button=>button.classList.remove('is-active'));
       indicator.style.width='0px';
@@ -410,7 +414,7 @@ export function attachShelf(main) {
     }
     const days=daysLeft(game);
     swap(hero.querySelector('.shelf-cap-title'),game.title,dir);
-    swap(hero.querySelector('.shelf-cap-sub'),[game.team,genreOf(game)].filter(Boolean).join(' / '),dir);
+    swap(hero.querySelector('.shelf-cap-sub'),[game.team,genreLabel(genreOf(game))].filter(Boolean).join(' / '),dir);
     const due=days===null?'':days<=0?(english()?'closes today':'오늘 마감'):'D-'+days;
     swap(hero.querySelector('.shelf-cap-meta'),[game.platform,game.minutes?(english()?game.minutes+' min':game.minutes+'분'):'',game.slots?`${game.applicants||0}/${game.slots}${english()?'':'명'}`:'',due,guestParticipationLabel(game)].filter(Boolean).join(' · '),dir);
     const genre=tabOf(game);
@@ -630,7 +634,7 @@ export function attachShelf(main) {
     isOpen=true;
     wake();
     const days=daysLeft(game);
-    detail.querySelector('.shelf-detail-kicker').textContent=[genreOf(game),game.platform].filter(Boolean).join(' / ');
+    detail.querySelector('.shelf-detail-kicker').textContent=[genreLabel(genreOf(game)),game.platform].filter(Boolean).join(' / ');
     detail.querySelector('.shelf-detail-title').textContent=game.title;
     detail.querySelector('.shelf-detail-meta').textContent=[game.team,game.minutes?(english()?`${game.minutes} min`:`약 ${game.minutes}분`):'',game.slots?`${english()?'Players':'모집'} ${game.applicants||0}/${game.slots}`:'',game.deadline?`${english()?'Feedback due':'피드백 마감'} ${game.deadline}${days!==null&&days>=0?` (D-${days})`:''}`:'',guestParticipationLabel(game)].filter(Boolean).join(' · ');
     detail.querySelector('.shelf-detail-teaser').textContent=game.teaser||'';
@@ -674,16 +678,9 @@ export function attachShelf(main) {
 
   // ---------- Mount into the app's home page ----------
   let workspaces,mosaicPaused=false;
-  function capture() {
-    if(main.dataset.page!=='home'||document.documentElement.dataset.layout==='original'){
-      cursor.classList.remove('is-visible');
-      return;
-    }
-    const spotlight=main.querySelector('.spotlight:not(.shelf-hero)');
-    if(!spotlight)return;
-    spotlight.replaceWith(hero);
-    if(keyOf(loadGames(main))!==shelfKey||!games.length)build();
+  function mountMosaic(){
     workspaces?.dispose?.();
+    workspaces?.remove();
     workspaces=mosaicSection(loadGames(main),{
       english:english(),paused:mosaicPaused,onPause:paused=>{mosaicPaused=paused;},onBrowse:()=>{
       const heading=main.querySelector('.recruit-section h2');
@@ -694,14 +691,45 @@ export function attachShelf(main) {
     }});
     // The mosaic introduces the service, so it sits above the recruiting list.
     main.querySelector('.recruit-section')?.before(workspaces);
+  }
+  function capture() {
+    if(main.dataset.page!=='home'||document.documentElement.dataset.layout==='original'){
+      cursor.classList.remove('is-visible');
+      return;
+    }
+    const spotlight=main.querySelector('.spotlight:not(.shelf-hero)');
+    if(!spotlight)return;
+    spotlight.replaceWith(hero);
+    if(keyOf(loadGames(main))!==shelfKey||!games.length)build();
+    mountMosaic();
     requestAnimationFrame(()=>{measure();cacheBox();active=-1;caption(0);wake();});
+  }
+  function localizeShelf(){
+    const en=english();
+    hero.setAttribute('aria-label',en?'Playtest shelf':'모집 중인 게임 선반');
+    hero.querySelector('.shelf-heading').textContent=en?'Pull out the game you want.':'원하는 게임을 꺼내보세요.';
+    tabs.setAttribute('aria-label',en?'Genres':'장르');
+    viewport.setAttribute('aria-label',en?'Game shelf. Use left and right arrow keys.':'게임 선반. 왼쪽·오른쪽 방향키로 넘길 수 있어요.');
+    play.setAttribute('aria-label',en?'Open game':'게임 열기');
+    hero.querySelector('.shelf-prev').setAttribute('aria-label',en?'Previous game':'이전 게임');
+    hero.querySelector('.shelf-next').setAttribute('aria-label',en?'Next game':'다음 게임');
+    detail.querySelector('.shelf-close').textContent=en?'Close / ESC':'닫기 / ESC';
+    detail.querySelector('.shelf-detail-question b').textContent=en?"Developer's question":'개발자의 질문';
+    detail.querySelector('.shelf-detail-cta').textContent=en?'View playtest →':'테스트 살펴보기 →';
+    cursor.querySelector('textPath').textContent=en?'OPEN THE CASE · OPEN THE CASE · ':'OPEN THE CASE · 열어 보기 · ';
+    if(isOpen)closeDetail(true);
+    if(hero.isConnected){build();mountMosaic();}
+    else shelfKey='';
   }
   hero.prepend(grain);
   document.body.append(cursor,detail);
   const renders=new MutationObserver(capture);
   renders.observe(main,{childList:true});
+  const language=new MutationObserver(localizeShelf);
+  language.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const layoutChanged=event=>{grain.hidden=event.detail==='original';if(event.detail!=='original')capture();};
   window.addEventListener('indietest-preview-layout',layoutChanged);
+  localizeShelf();
   capture();
   wake();
   if(!fine.matches)cursor.hidden=true;
@@ -710,6 +738,7 @@ export function attachShelf(main) {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(blobFrame);
     renders.disconnect();
+    language.disconnect();
     shelfMedia.dispose();
     detachMenu();
     seen.disconnect();

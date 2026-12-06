@@ -7,6 +7,11 @@ assert.deepEqual(readPreferences({getItem(){return JSON.stringify({theme:'dark',
 assert.equal(translateText('모집 중 6','en'),'Open 6');
 assert.equal(translateText('3/8명','en'),'3/8 testers');
 assert.equal(translateText('103명 참여','en'),'103 participants');
+assert.equal(translateText('15분','en'),'15 min');
+assert.equal(translateText('◷ 15분','en'),'◷ 15 min');
+assert.equal(translateText('불러오는 중…','en'),'Loading…');
+assert.equal(translateText('운영자 권한이 필요합니다.','en'),'Moderator access is required.');
+assert.equal(translateText('장르 필터','en'),'Genre filters');
 assert.equal(translateText('인원 제한 없음','en'),'No participant limit');
 assert.equal(translateText('질문 2 유형','en'),'Question 2: type');
 assert.equal(translateText('5점 척도 · 3건','en'),'5-point scale · 3 responses');
