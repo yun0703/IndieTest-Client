@@ -119,6 +119,7 @@ console.log('PASS randomized spotlight, stable six-game sample, explicit sorting
 
 const guestGame={...eligibleGames[0],id:'guest-game',allowGuests:true};
 const memberGame={...guestGame,id:'member-game',allowGuests:false};
+const halfFullGame={...guestGame,id:'half-full-guest-game',slots:6,applicants:3};
 const survey=[{id:'goal',label:'How did the controls feel?',type:'text',required:true}];
 const participation={link:'https://example.com/guest-build',how:'Play the test build.',survey,playedBuild:'v1',bugs:[],applicants:1,submitted:false};
 const guestActions=[];
@@ -135,14 +136,17 @@ const guestCloud={...cloud,hasGuest:()=>guestActions.includes('join'),requireUse
  }
 };
 location.hash='#home';
-const disposeGuest=initialize({cloud:guestCloud,initialState:{tests:[guestGame,memberGame]}});
+const disposeGuest=initialize({cloud:guestCloud,initialState:{tests:[guestGame,memberGame,halfFullGame]}});
 const openGameDetail=id=>handlers.click({target:{closest:s=>s==='[data-act]'?{dataset:{act:'open',id}}:null}});
 const mainHtml=()=>elements.get('#main').innerHTML;
+if((mainHtml().match(/게스트 참여 가능/g)||[]).length!==1)throw Error('Home guest participation indicators do not match game eligibility');
+await openGameDetail(halfFullGame.id);
+if(mainHtml().includes('게스트 참여 가능')||!mainHtml().includes('data-form="guest-join"'))throw Error('Half-full game should hide its indicator and still support guests');
 await openGameDetail(memberGame.id);
 if(!mainHtml().includes('data-form="apply"')||mainHtml().includes('data-form="guest-join"'))throw Error('Member-only game exposed anonymous joining');
 if(mainHtml().includes('data-act="moderation-open"'))throw Error('Visitor can see the operator hide button');
 await openGameDetail(guestGame.id);
-if(!mainHtml().includes('data-form="guest-join"')||mainHtml().includes(participation.link))throw Error('Guest build was visible before consent');
+if(!mainHtml().includes('data-form="guest-join"')||!mainHtml().includes('게스트 참여 가능')||mainHtml().includes(participation.link))throw Error('Available guest game label or consent protection is missing');
 const submitForm=(form)=>handlers.submit({target:{closest:()=>form},preventDefault(){}});
 const submit={disabled:false};
 elements.set('#ap-agree',{checked:true});

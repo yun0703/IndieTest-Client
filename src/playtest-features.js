@@ -25,6 +25,14 @@ export function deadlineValidation(date,createdDate,previousDeadline='',today=se
  return date>maximumDeadline(createdDate||today)?'마감일은 최초 등록일부터 최대 두 달 이내로 설정해 주세요.':'';
 }
 export const recruitmentOpen=(test,now=Date.now())=>test.status==='open'&&Number.isFinite(deadlineTime(test.deadline))&&deadlineTime(test.deadline)>=now;
+export function guestPlaytestOpen(test,now=Date.now()){
+ return test?.allowGuests===true&&test.vis==='public'&&test.platform==='WebGL'&&
+  Number.isInteger(test.slots)&&test.slots>0&&recruitmentOpen(test,now);
+}
+export function showGuestParticipation(test,now=Date.now()){
+ return guestPlaytestOpen(test,now)&&Number.isInteger(test.applicants)&&test.applicants>=0&&
+  test.applicants*2<test.slots;
+}
 export function deadlineTime(date){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return NaN;
  const time=Date.parse(`${date}T23:59:59.999+09:00`);

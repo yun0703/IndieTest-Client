@@ -3,7 +3,7 @@ import {GENRES,OTHER_GENRE,gameGenreSelection,matchesGenre} from './genres.js';
 import {developerDrafts,draftRecord,draftKey} from './developer-drafts.js';
 import {surveyCsv,bugsCsv,downloadCsv} from './result-export.js';
 import {announcementContent,announcementPage,siteFeedbackList} from './announcements.js';
-import {dateAfterDays,seoulDate,deadlineTime,deadlineState,deadlineNotifications,migrateFeatures,bugValidation,validateFeedbackIssue,isLegacyBugQuestion,BUG_STATUSES,unlimitedCapacity,capacityFull,remainingCapacity,capacityValidation,maximumDeadline,deadlineValidation,recruitmentOpen} from './playtest-features.js';
+import {dateAfterDays,seoulDate,deadlineTime,deadlineState,deadlineNotifications,migrateFeatures,bugValidation,validateFeedbackIssue,isLegacyBugQuestion,BUG_STATUSES,unlimitedCapacity,capacityFull,remainingCapacity,capacityValidation,maximumDeadline,deadlineValidation,recruitmentOpen,guestPlaytestOpen,showGuestParticipation} from './playtest-features.js';
 import {validateMedia,stageMedia,saveMedia,removeMedia,mediaMetadata,releaseStaged,createMediaHydrator} from './media-store.js';
 import {fileView,mediaEditor,galleryHtml,deadlineHtml,progressHtml,bugFormHtml,bugListHtml,notificationsHtml,focusHtml,problemChoiceHtml,playedBuildHtml,sharedBugOptionsHtml,duplicateBugHtml} from './feature-views.js';
 export function initialize({cloud=null,initialState=null,homeGenres=true,homeEdition}={}){
@@ -261,7 +261,7 @@ function gameArt(t, hero=false){
  return `<div class="game-art art-${index===undefined?'new':index} ${hero?'hero-art':''}" role="img" aria-label="${esc(t.title)} 예시 게임 아트워크"><span class="art-caption">CONCEPT ART · 예시 이미지</span></div>`;
 }
 function favoriteButton(t){const saved=S.favorites.includes(t.id);return `<button class="favorite-button ${saved?'saved':''}" type="button" data-act="favorite" data-id="${esc(t.id)}" aria-pressed="${saved}" aria-label="${saved?'찜 해제':'게임 찜'}"><span aria-hidden="true">${saved?'♥':'♡'}</span><span>${saved?'찜한 게임':'찜하기'}</span></button>`;}
-function guestAvailable(test){return !!cloud&&!cloud.user&&test?.allowGuests===true&&test.vis==='public'&&test.platform==='WebGL'&&!unlimitedCapacity(test)&&recruitmentOpen(test);}
+function guestAvailable(test){return !!cloud&&!cloud.user&&guestPlaytestOpen(test);}
 function guestFor(id){return !cloud?.user&&ui.guest?.id===id?ui.guest?.participation:null;}
 function detailTest(id){
  const test=byId(id),guest=guestFor(id);
@@ -275,9 +275,10 @@ function gameGenreHtml(t){
  const {genres,customGenres}=gameGenreSelection(t);
  return [...genres.map(genre=>`<span>${esc(genre)}</span>`),...customGenres.map(genre=>`<span data-no-translate>${esc(genre)}</span>`)].join('<span aria-hidden="true"> · </span>');
 }
+const guestParticipationBadge=t=>showGuestParticipation(t)?'<span class="badge b-vis">게스트 참여 가능</span>':'';
 function gameCard(t){
  const m=S.mine[t.id],full=t.status!=='open'||capacityFull(t)||deadlineState(t.deadline)==='overdue';
- return `<article class="card game-card"><button class="cover-button" type="button" data-act="open" data-id="${t.id}" aria-label="${esc(t.title)} 테스트 살펴보기">${gameArt(t)}</button><div class="card-body"><div class="row"><span class="genre-label">${gameGenreHtml(t)}</span>${visBadge(t.vis)}</div>${favoriteButton(t)}<h3 data-no-translate>${esc(t.title)}</h3><p class="team" data-no-translate>${esc(t.team)}</p><p class="teaser" data-no-translate>${esc(t.teaser)}</p>${focusHtml(t,true)}<div class="card-meta"><span>${esc(t.platform)}</span><span>◷ ${t.minutes}분</span></div><div class="foot">${deadlineHtml(t)}${slotsHtml(t)}<button class="btn ghost card-join" type="button" data-act="open" data-id="${t.id}">${m?MINE_LABEL[m.status]:full?'모집 마감':'테스트 참여하기'} <span>→</span></button></div></div></article>`;
+ return `<article class="card game-card"><button class="cover-button" type="button" data-act="open" data-id="${t.id}" aria-label="${esc(t.title)} 테스트 살펴보기">${gameArt(t)}</button><div class="card-body"><div class="row"><span class="genre-label">${gameGenreHtml(t)}</span>${visBadge(t.vis)}${guestParticipationBadge(t)}</div>${favoriteButton(t)}<h3 data-no-translate>${esc(t.title)}</h3><p class="team" data-no-translate>${esc(t.team)}</p><p class="teaser" data-no-translate>${esc(t.teaser)}</p>${focusHtml(t,true)}<div class="card-meta"><span>${esc(t.platform)}</span><span>◷ ${t.minutes}분</span></div><div class="foot">${deadlineHtml(t)}${slotsHtml(t)}<button class="btn ghost card-join" type="button" data-act="open" data-id="${t.id}">${m?MINE_LABEL[m.status]:full?'모집 마감':'테스트 참여하기'} <span>→</span></button></div></div></article>`;
 }
 function filteredTests(list,genre=ui.genre){
  let result=list.filter(t=>matchesGenre(t,genre)&&(ui.platform==='all'||t.platform===ui.platform)&&(!ui.search||[t.title,t.team,t.teaser,...Object.values(gameGenreSelection(t)).flat(),t.feedbackFocus].join(' ').toLocaleLowerCase().includes(ui.search.toLocaleLowerCase())));
@@ -299,7 +300,7 @@ function featureQuestion(t){
  return t.feedbackFocus?`<div class="hero-question"><b>개발자의 질문</b><p data-no-translate>${esc(t.feedbackFocus)}</p></div>`:'';
 }
 function catalogRow(t){
- return `<article class="catalog-row"><button class="row-cover" data-act="open" data-id="${t.id}" aria-label="${esc(t.title)} 테스트 살펴보기">${gameArt(t)}</button><button class="row-title" data-act="open" data-id="${t.id}" data-no-translate>${esc(t.title)}</button><div class="row-facts"><span>${gameGenreHtml(t)}</span><span>${esc(t.platform)}</span><span>${t.minutes}분</span></div>${slotsHtml(t)}${deadlineHtml(t)}${favoriteButton(t)}</article>`;
+ return `<article class="catalog-row"><button class="row-cover" data-act="open" data-id="${t.id}" aria-label="${esc(t.title)} 테스트 살펴보기">${gameArt(t)}</button><button class="row-title" data-act="open" data-id="${t.id}" data-no-translate>${esc(t.title)}</button><div class="row-facts"><span>${gameGenreHtml(t)}</span><span>${esc(t.platform)}</span><span>${t.minutes}분</span>${guestParticipationBadge(t)}</div>${slotsHtml(t)}${deadlineHtml(t)}${favoriteButton(t)}</article>`;
 }
 function homeRecruitmentList(games){
  if(ui.sort!=='default'||games.length<=HOME_RECRUITMENT_LIMIT)return games.slice(0,HOME_RECRUITMENT_LIMIT);
@@ -398,7 +399,7 @@ function renderDetail(t){
     ?`<div><h3>플레이 방법</h3><p class="preserve-lines" style="margin-top:6px">${esc(t.how)}</p></div>
       <div><h3>이 설문에 답해 주세요</h3><ol class="qs" style="margin-top:6px">${t.survey.map(q=>`<li>${esc(q.label)} <span class="mono muted">${QTYPE[q.type]}</span></li>`).join('')}</ol></div>`
     :`<div class="lock"><span class="mono">LOCKED</span><p>플레이 방법, 설문 문항, 빌드 링크는 이용 동의 후 참여가 열리면 공개됩니다.</p></div>`;
-  const info=`${guest?'':progressHtml(t,m)}${focusHtml(t)}${t.media.length?galleryHtml(t,ui.gallery):`<div class="detail-cover">${gameArt(t)}</div>`}<div class="panel"><div class="row"><div class="stack" style="gap:4px"><h2 data-no-translate>${esc(t.title)}</h2><p class="muted">${esc(t.team)}</p></div><span class="pair">${own?'<span class="badge b-mine">내 테스트</span>':''}${t.status!=='open'?tBadge(t.status):''}${visBadge(t.vis)}${t.allowGuests?'<span class="badge b-vis">익명 참여 가능</span>':''}</span></div>
+  const info=`${guest?'':progressHtml(t,m)}${focusHtml(t)}${t.media.length?galleryHtml(t,ui.gallery):`<div class="detail-cover">${gameArt(t)}</div>`}<div class="panel"><div class="row"><div class="stack" style="gap:4px"><h2 data-no-translate>${esc(t.title)}</h2><p class="muted">${esc(t.team)}</p></div><span class="pair">${own?'<span class="badge b-mine">내 테스트</span>':''}${t.status!=='open'?tBadge(t.status):''}${visBadge(t.vis)}${guestParticipationBadge(t)}</span></div>
     ${favoriteButton(t)}<p data-no-translate>${esc(t.teaser)}</p>
     <dl class="facts"><dt>BUILD</dt><dd class="mono">${esc(t.build)}</dd><dt>PLATFORM</dt><dd>${esc(t.platform)}</dd><dt>GENRE</dt><dd>${gameGenreHtml(t)}</dd><dt>TIME</dt><dd>약 ${t.minutes}분</dd><dt>SLOTS</dt><dd>${slotsHtml(t)}</dd><dt>ACCESS</dt><dd>${VIS[t.vis]} · ${VIS_DESC[t.vis]}</dd></dl>
     ${deadlineHtml(t)}${guarded}</div>`;

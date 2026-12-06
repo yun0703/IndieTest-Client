@@ -3,7 +3,7 @@
 // in 3D so its cover faces the viewer. Opening the cover grows a sheet of paper into a
 // detail view whose artwork bleeds in like ink. Driven by one requestAnimationFrame loop
 // plus the Web Animations API. Reveals are masks, clips and scales, never opacity fades.
-import {dateAfterDays,recruitmentOpen} from '../playtest-features.js';
+import {dateAfterDays,recruitmentOpen,showGuestParticipation} from '../playtest-features.js';
 import {mosaicSection} from './mosaic.js';
 import {createMediaHydrator} from '../media-store.js';
 import {GENRES,OTHER_GENRE} from '../genres.js';
@@ -51,6 +51,7 @@ const genreOf=game=>(Array.isArray(game.genres)&&game.genres[0])||game.genre||OT
 const MAIN_GENRES=GENRES.slice(0,8);
 const tabOf=game=>game.placeholder?null:MAIN_GENRES.includes(genreOf(game))?genreOf(game):OTHER_GENRE;
 const english=()=>document.documentElement.lang==='en';
+const guestParticipationLabel=game=>showGuestParticipation(game)?(english()?'Guest play available':'게스트 참여 가능'):'';
 
 // The live site hands the shelf the catalogue it just rendered; the design preview
 // falls back to its demo data in localStorage.
@@ -66,7 +67,7 @@ function loadGames(main) {
 }
 
 // Everything the shelf displays. A change to any of it means the cases must be redrawn.
-const keyOf=games=>JSON.stringify(games.map(g=>[g.id,g.title,g.team,g.genre,g.genres,g.customGenres,g.platform,g.minutes,g.slots,g.applicants,g.deadline,g.teaser,g.feedbackFocus,mainImage(g)?.id]));
+const keyOf=games=>JSON.stringify(games.map(g=>[g.id,g.title,g.team,g.genre,g.genres,g.customGenres,g.platform,g.minutes,g.slots,g.applicants,g.deadline,g.teaser,g.feedbackFocus,g.allowGuests,g.vis,mainImage(g)?.id]));
 function daysLeft(game) {
   if(!game.deadline)return null;
   const today=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));
@@ -411,7 +412,7 @@ export function attachShelf(main) {
     swap(hero.querySelector('.shelf-cap-title'),game.title,dir);
     swap(hero.querySelector('.shelf-cap-sub'),[game.team,genreOf(game)].filter(Boolean).join(' / '),dir);
     const due=days===null?'':days<=0?(english()?'closes today':'오늘 마감'):'D-'+days;
-    swap(hero.querySelector('.shelf-cap-meta'),[game.platform,game.minutes?(english()?game.minutes+' min':game.minutes+'분'):'',game.slots?`${game.applicants||0}/${game.slots}${english()?'':'명'}`:'',due].filter(Boolean).join(' · '),dir);
+    swap(hero.querySelector('.shelf-cap-meta'),[game.platform,game.minutes?(english()?game.minutes+' min':game.minutes+'분'):'',game.slots?`${game.applicants||0}/${game.slots}${english()?'':'명'}`:'',due,guestParticipationLabel(game)].filter(Boolean).join(' · '),dir);
     const genre=tabOf(game);
     const tab=[...tabs.querySelectorAll('.shelf-tab')].find(button=>button.dataset.genre===genre);
     tabs.querySelectorAll('.shelf-tab').forEach(button=>button.classList.toggle('is-active',button===tab));
@@ -631,7 +632,7 @@ export function attachShelf(main) {
     const days=daysLeft(game);
     detail.querySelector('.shelf-detail-kicker').textContent=[genreOf(game),game.platform].filter(Boolean).join(' / ');
     detail.querySelector('.shelf-detail-title').textContent=game.title;
-    detail.querySelector('.shelf-detail-meta').textContent=[game.team,game.minutes?(english()?`${game.minutes} min`:`약 ${game.minutes}분`):'',game.slots?`${english()?'Players':'모집'} ${game.applicants||0}/${game.slots}`:'',game.deadline?`${english()?'Feedback due':'피드백 마감'} ${game.deadline}${days!==null&&days>=0?` (D-${days})`:''}`:''].filter(Boolean).join(' · ');
+    detail.querySelector('.shelf-detail-meta').textContent=[game.team,game.minutes?(english()?`${game.minutes} min`:`약 ${game.minutes}분`):'',game.slots?`${english()?'Players':'모집'} ${game.applicants||0}/${game.slots}`:'',game.deadline?`${english()?'Feedback due':'피드백 마감'} ${game.deadline}${days!==null&&days>=0?` (D-${days})`:''}`:'',guestParticipationLabel(game)].filter(Boolean).join(' · ');
     detail.querySelector('.shelf-detail-teaser').textContent=game.teaser||'';
     detail.querySelector('.shelf-detail-question p').textContent=game.feedbackFocus||'';
     detail.querySelector('.shelf-detail-question').hidden=!game.feedbackFocus||game.feedbackFocus===game.teaser;

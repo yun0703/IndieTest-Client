@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {deadlineTime,deadlineState,deadlineNotifications,dateAfterDays,seoulDate,participationStep,bugValidation,migrateFeatures,capacityFull,remainingCapacity,capacityValidation,maximumDeadline,deadlineValidation,recruitmentOpen} from './src/playtest-features.js';
 import {validateMedia,IMAGE_LIMIT,VIDEO_LIMIT} from './src/media-store.js';
 import {initialShelfIndex} from './src/edition/shelf.js';
+import {guestPlaytestOpen,showGuestParticipation} from './src/playtest-features.js';
 const due=deadlineTime('2026-11-16');
 assert.equal(maximumDeadline('2026-11-21'),'2027-01-21');
 assert.equal(maximumDeadline('2026-12-31'),'2027-02-28');
@@ -18,6 +19,16 @@ assert.equal(recruitmentOpen({status:'open',deadline:'2026-11-16'},due),true);
 assert.equal(recruitmentOpen({status:'open',deadline:'2026-11-16'},due+1),false);
 assert.equal(recruitmentOpen({status:'open',deadline:''},due),false);
 assert.equal(recruitmentOpen({status:'closed',deadline:'2026-11-16'},due),false);
+const guestListing={status:'open',deadline:'2026-11-16',vis:'public',platform:'WebGL',allowGuests:true,slots:10,applicants:4};
+assert.equal(showGuestParticipation(guestListing,due),true);
+assert.equal(showGuestParticipation({...guestListing,applicants:5},due),false);
+assert.equal(showGuestParticipation({...guestListing,applicants:10},due),false);
+assert.equal(showGuestParticipation({...guestListing,slots:9,applicants:4},due),true);
+assert.equal(guestPlaytestOpen({...guestListing,applicants:5},due),true);
+assert.equal(showGuestParticipation(guestListing,due+1),false);
+for(const overrides of [{vis:'approval'},{vis:'invite'},{platform:'Windows'},{allowGuests:false},{slots:null},{status:'closed'}]){
+ assert.equal(showGuestParticipation({...guestListing,...overrides},due),false);
+}
 const shelfNow=new Date('2026-12-02T00:05:00+09:00');
 const shelfGames=[
  {placeholder:true,status:'open',deadline:'2026-12-02'},
